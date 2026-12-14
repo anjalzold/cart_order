@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Cafe</title></head>
+<body>
+  <h1>Cafe</h1>
+  <ul id="menu"></ul>
+
+  <h2>Your cart</h2>
+  <ul id="cart"></ul>
+  <p>Total: <span id="total">0</span></p>
+  <h2>Place your order</h2>
+<input id="customer" placeholder="Your name">
+<button id="order-btn">Place order</button>
+<p id="message"></p>
+
+  <script>
+    let cart = []; // lines like { id, name, price, qty }
+
+    async function loadMenu() {
+      try {
+        const response = await fetch("/menu");
+        if (!response.ok) throw new Error("Server returned " + response.status);
+        const menu = await response.json();
+        showMenu(menu);
+      } catch (error) {
+        document.getElementById("menu").textContent = "Could not load the menu.";
+        console.error(error);
+      }
+    }
+
+    function showMenu(menu) {
+      const list = document.getElementById("menu");
+      for (const item of menu) {
+        const li = document.createElement("li");
+        li.textContent = item.name + " - " + item.price + " ";
+        const btn = document.createElement("button");
+        btn.textContent = "Add";
+        const btnClear = document.createElement("button")
+        btnClear.textContent = "Clear"
+        btnClear.addEventListener("click",()=>removeFromCart(item.id))
+        btn.addEventListener("click", () => addToCart(item));
+        li.appendChild(btn);
+        li.appendChild(btnClear)
+
+        list.appendChild(li);
+      }
+    }
+
+    function addToCart(menuItem) {
+      const existing = cart.find(line => line.id === menuItem.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id: menuItem.id, name: menuItem.name, price: menuItem.price, qty: 1 });
+      }
+      showCart();
+    }
+
+    function showCart() {
+      const list = document.getElementById("cart");
+      list.innerHTML = "";
+      for (const line of cart) {
+        const li = document.createElement("li");
+        li.textContent = line.name + " x" + line.qty + " = " + line.price * line.qty;
+        list.appendChild(li);
+      }
+      const total = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
+      document.getElementById("total").textContent = total;
+    }
+
+    function removeFromCart(id) {
+  const line = cart.find(l => l.id === id);
+  if (!line) return;
+  line.qty -= 1;
+  if (line.qty === 0) {
+    cart = cart.filter(l => l.id !== id);
+  }
+  showCart();
+}
+
+async function placeOrder() {
+  const message = document.getElementById("message");
+  const customer = document.getElementById("customer").value.trim();
+
+  if (!customer || cart.length === 0) {
+    message.textContent = "Enter your name and add at least one item.";
+    return;
+  }
+
+  const items = cart.map(line => ({ id: line.id, qty: line.qty }));
+
+  try {
+    const response = await fetch("/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customer, items })
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      message.textContent = "Order failed: " + data.error;
+      return;
+    }
+
+    message.textContent = "Order #" + data.id + " received! Total: " + data.total;
+    cart = [];
+    showCart();
+  } catch (error) {
+    message.textContent = "Could not reach the server. Try again.";
+    console.error(error);
+  }
+}
+
+document.getElementById("order-btn").addEventListener("click", placeOrder);
+
+    loadMenu();
+  </script>
+</body>
+</html>

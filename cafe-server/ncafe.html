@@ -1,0 +1,123 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <h1>Menu Item</h1>
+    <ul id="listItem"></ul>
+    <h1>Selected Item</h1>
+    <ul id="selectedItem"></ul>
+    
+
+
+    <script>
+// ---- DATA ----
+// 1. make an empty cart (let, not const, because it gets reassigned)
+let cart = []
+
+// ---- LOAD THE MENU ----
+// 2. async loadMenu(): fetch "/menu", throw if response is not ok,
+//    turn the response into JSON, pass it to showMenu.
+//    Wrap it in try/catch and show a message if it fails.
+
+async function loadMenu(){
+    try {
+    const menuItem = await fetch("/menu")
+    if(!menuItem.ok) return "Cannot Load Any Data"
+    const menuData = await menuItem.json()
+    showMenu(menuData)
+    }
+   catch (error) {
+    console.log(error)
+    }
+}
+
+
+
+// 3. showMenu(menu): for each item, make an <li> showing name and price,
+//    plus an "Add" button. Clicking the button calls addToCart(item).
+
+function showMenu(menu){
+    menu.map(item=>()=>{
+        const list = document.createElement("li")
+        list.textContent = item.name, item.price 
+        const addBtn = document.createElement("button")
+        addBtn.textContent = "Add"
+        addBtn.addEventListener("click",addToCart(item))
+        const menuList = document.getElementById("listItem")
+        menuList.appendChild(list)
+        menuList.appendChild(addBtn)
+
+    })
+}
+
+
+
+// ---- CART ----
+// 4. addToCart(menuItem): find the line with the same id.
+//    Found -> qty + 1. Not found -> push a new line with qty 1.
+//    Then call showCart().
+
+
+function addToCart(menuItem){
+    const foundItem = cart.find(item=>item.id === menuItem.id )
+    if(foundItem){
+        foundItem.qty +=1;
+    }
+    cart.push({...cart, foundItem.qty =1 })
+    showMenu()
+}
+
+// 5. removeFromCart(id): find the line (stop if it isn't there), qty - 1.
+//    If qty is now 0, remove that line with filter.
+//    Then call showCart().
+
+function removeFromCart(id){
+    const items = cart.find(item=>item.id === id)
+    if(!items) return
+    if(items.qty === 0){
+        item.filter(item=>item.id !== id)
+    }
+    item.qty -=1
+    showCart()
+}
+
+// 6. showCart(): clear the list. For each line make an <li> with the name,
+//    qty, line total and a "-" button that calls removeFromCart.
+//    Work out the total with reduce and show it.
+
+function showCart(){
+    const list = document.createElement("li")
+    for(const item of cart ){
+        const price = `select price from menu where id = item.id`
+        list.textContent = item.name, item.qty;
+        const listTotal = item.reduce(i=>(sum,i)=>sum+i.qty*price,0)
+        const total = document.createElement("li")
+        total.textContent += listTotal
+        const removeBtn = document.createElement("button")
+        removeBtn.textContent = "-"
+        removeBtn.addEventListener("click",removeFromCart(item.id))
+        const cartList = document.getElementById("selectedItem")
+        cartList.appendChild(list)
+        cartList.appendChild(total)
+        cartList.appendChild(removeBtn)
+    }
+
+}
+
+// ---- PLACE ORDER ----
+// 7. placeOrder(): the 6 steps from before
+//    (read name, check, build items, POST, handle error, handle success)
+
+// ---- START ----
+// 8. call loadMenu(), and attach placeOrder to the button
+    </script>
+</body>
+</html>
+
+
