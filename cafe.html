@@ -1,0 +1,76 @@
+<h1>Cafe</h1>
+<ul id="menu"></ul>
+<p>Total: <span id="total">0</span></p>
+
+<script>
+  // const menu = [
+  //   { id: 1, name: "Latte", price: 200 },
+  //   { id: 2, name: "Tea", price: 100 },
+  //   { id: 3, name: "Brownie", price: 150 }
+  // ];
+
+  // let total = 0;
+  // const list = document.getElementById("menu");
+  // const totalEl = document.getElementById("total");
+ 
+
+  // for (const item of menu) {
+  //   const li = document.createElement("li");
+  //   li.textContent = item.name + " - " + item.price + " ";
+
+  //   const btn = document.createElement("button");
+  //   btn.textContent = "Add";
+  //   btn.addEventListener("click", () => {
+  //     total += item.price;
+  //     totalEl.textContent = total;
+  //   });
+ 
+
+  //   li.appendChild(btn);
+  //   list.appendChild(li);
+  // }
+  // const clearBtn = document.createElement("button")
+  // clearBtn.textContent = "Clear"
+  // clearBtn.addEventListener("click",()=>{
+  //   total = 0
+  //   totalEl.textContent = total
+  // }
+  // )
+  // document.body.appendChild(clearBtn)
+  // const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function getMenu() {
+  console.log("1. asking server");
+  await wait(1000);
+  console.log("2. server answered");
+   throw new Error("Server Down");
+}
+
+async function getMenuSafe() {
+  try {
+    await getMenu()
+    
+  } catch (error) {
+    return []
+    
+  }
+  
+}
+
+
+async function main() {
+  const safeMenu = await getMenuSafe()
+  console.log(safeMenu)
+  const menu = await getMenu();
+  console.log("3. got", menu.length, "items");
+}
+
+main();
+console.log("4. end of file");
+</script>
+
+<!-- 
+what is promise what is new 
+it will start with 1 and then after waiting for 1000 ms it will print 2 but before that we might see 3 and at last there will be 4 as it is in the last line 
+1 3 and 4 might skip 2nd as there is wait time. 1 asking server  -->
+
