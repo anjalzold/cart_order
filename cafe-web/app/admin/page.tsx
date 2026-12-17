@@ -16,15 +16,30 @@ type Order = { id: number; customer: string; total: number; status: Status; item
 export default function AdminPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [message, setMessage] = useState("");
+  const [password,setPassword] = useState("")
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
 
   async function loadOrders() {
     try {
-      const response = await fetch("/api/orders");
+      const response = (await fetch("/api/orders",{
+        headers:{
+          "x-admin-password":password
+        }
+      }));
+      if(response.status === 401){
+        setMessage("Wrong Password")
+        setOrders([])
+        return
+      }
       if (!response.ok) {
+        setIsLoggedIn(false);
         throw new Error("Failed to fetch order");
       }
       const data: Order[] = await response.json();
       setOrders(data);
+      setMessage("")
+      setIsLoggedIn(true); 
     } catch (error) {
       console.error(error);
       setMessage("Failed to Fetch Order");
@@ -41,7 +56,7 @@ const updateStatus = async (id: number, status: Status) => {
     try {
       const response = await fetch(`/api/orders/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json","x-admin-password":password},
         body: JSON.stringify({ status }),
       });
       const data: { error?: string } = await response.json();
@@ -58,15 +73,45 @@ const updateStatus = async (id: number, status: Status) => {
     }
   };
 
-
-
-  useEffect( () => {
-    loadOrders();
-  }, []);
-
   return (
     <div className="min-h-screen bg-stone-50 p-6 md:p-10 text-stone-800">
       <div className="max-w-5xl mx-auto">
+{// 1. state: password (string)
+// 2. input type="password" and a "Log in" button that calls loadOrders
+//    (remove the automatic loadOrders() in useEffect, because at page load
+//    there is no password yet)
+// 3. loadOrders: add headers { "x-admin-password": password } to the fetch.
+//    if response.status === 401 -> setMessage("Wrong password") and
+//    setOrders([]). Check this BEFORE the general !response.ok
+// 4. updateStatus: send the same header on the PATCH
+}
+
+
+{!isLoggedIn && (
+  <div className="flex min-h-[70vh] items-center justify-center px-4">
+    <div className="flex w-full max-w-md flex-col sm:flex-row items-stretch sm:items-center gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+      <input
+        type="password"
+        placeholder="Enter admin password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && loadOrders()}
+        className="flex-1 rounded-lg border border-stone-300 bg-stone-50 px-3.5 py-2 text-sm text-stone-900 placeholder-stone-400 focus:border-stone-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-200"
+      />
+      <button
+        onClick={() => loadOrders()}
+        className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-stone-700 active:scale-[0.99] cursor-pointer"
+      >
+        Login
+      </button>
+    </div>
+  </div>
+)}
+
+
+{isLoggedIn && (
+  <div className="">
+
         {/* Header */}
         <div className="flex items-center justify-between border-b border-stone-200 pb-4 mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-stone-900">
@@ -171,6 +216,12 @@ const updateStatus = async (id: number, status: Status) => {
             ))}
           </div>
         )}
+  </div>
+  
+
+  
+)}
+
       </div>
     </div>
   );
