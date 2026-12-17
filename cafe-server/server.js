@@ -183,11 +183,27 @@ app.get("/menu/:id", (req, res) => {
 // }
 // });
 
-app.get("/orders", (req, res) => {
-  res.json(db.prepare("SELECT * FROM orders").all());
-});
 
-app.get("/orders/:id", (req, res) => {
+// GET /orders
+// 1. read all orders, newest first (ORDER BY id DESC)
+// 2. for each order, run a second query: the JOIN from /orders/:id
+//    (name, qty, unit_price where order_id = that order's id)
+// 3. send back each order together with its items: { ...order, items }
+// 4. wrap it in try/catch -> console.error + 500   (Failed)
+
+app.get("/orders",requireAdmin, (req, res) => {
+    try{
+      const lines = db.prepare("SELECT * FROM orders order by id desc").all();
+      const itemQuery =  db.prepare(`select menu.name,order_items.qty,order_items.unit_price from order_items join menu on menu.id = order_items.menu_id where order_items.order_id = ?`)
+      const result = lines.map(order=>({...order,items:itemQuery.all(order.id)}))
+      res.status(200).json(result)
+    }catch(error){
+      console.error(error)
+      res.status(500).json({ error: "Could not load orders" });
+    }
+  });
+
+app.get("/orders/:id", requireAdmin, (req, res) => {
   const id = Number(req.params.id);
   const order = db.prepare("SELECT * FROM orders WHERE id = ?").get(id);
   if (!order) return res.status(404).json({ error: "Order not found" });
@@ -247,4 +263,72 @@ app.post("/orders", (req, res) => {
   }
 });
 
+
+// PATCH /orders/:id      request body: { "status": "ready" }
+// 1. id = Number(req.params.id). If it is NaN -> 400   (Wrong)
+// 2. read status from req.body. The allowed values are
+//    "received", "ready", "completed". Anything else -> 400   (Wrong)
+// 3. UPDATE orders SET status = ? WHERE id = ?   (placeholders, and .run)
+// 4. if result.changes is 0 -> 404   (Missing)
+// 5. wrap step 3 in try/catch -> console.error + 500   (Failed)
+// 6. on success, send back the updated order (SELECT it again)
+app.patch("/orders/:id",requireAdmin,(req,res)=>{
+  const id =Number(req.params.id)
+  const allowed = ["received", "ready", "completed"];
+
+  if(Number.isNaN(id)) return res.status(400).json({error:"The id is not valid use number"})
+  if(!id){
+   return res.status(400).json({error:`no valid ${id} found`})
+  }
+  const {status} = req.body ?? {}
+
+  if(!allowed.includes(status)){
+   return res.status(400).json({"error":"Send a valid status"})
+  }
+  try{
+    const result = db.prepare(`update orders set status = ? where id = ?`).run(status,id)
+    if(result.changes === 0){
+      return res.status(404).json({ error: "Order not found" });
+
+    }
+    const order = db.prepare("select * from orders where id = ?").get(id)
+    res.json(order)
+
+
+  }catch(error){
+    console.log(error)
+    return res.status(500).json({error:"Cannot update the order"})
+  }
+
+})
+
+// 1. password: const adminPassword = process.env.ADMIN_PASSWORD
+//    if it is missing, log an error and stop the server (process.exit(1))
+// 2. function requireAdmin(req, res, next):
+//      read the header:  req.get("x-admin-password")
+//      if it is not equal to adminPassword -> return res.status(401).json({ error: "Not authorized" })
+//      otherwise call next()
+// 3. add requireAdmin in front of these routes:
+//      app.get("/orders", requireAdmin, (req, res) => { ... })
+//    protect GET /orders, GET /orders/:id and PATCH /orders/:id.
+//    leave GET /menu, GET /menu/:id and POST /orders public (customers use them)
+
+
+
+const adminPassword = process.env.ADMIN_PASSWORD
+if(!adminPassword){
+  console.error("No Password in the env file")
+  process.exit(1)
+}
+function requireAdmin(req,res,next){
+  const sent = req.get("x-admin-password");
+  if(sent !== adminPassword){
+    return res.status(401).json({error:"Not Authorized"})
+  }
+  next()
+}
+
 app.listen(3000, () => console.log("Server running on http://localhost:3000"));
+
+
+
