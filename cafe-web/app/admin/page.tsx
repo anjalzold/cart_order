@@ -1,9 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type OrderItem = { name: string; qty: number; unit_price: number };
+
+
+import type { OrderItem, Order } from "@/db/schema";
+
+type OrderLine = { name: string; qty: number; unitPrice: number };
+type OrderWithItems = Order & { items: OrderLine[] };
+
 type Status = "received" | "ready" | "completed"
-type Order = { id: number; customer: string; total: number; status: Status; items: OrderItem[] };
 
 // 1. add: type Status = "received" | "ready" | "completed"
 //    and change Order's status from string to Status
@@ -13,8 +18,9 @@ type Order = { id: number; customer: string; total: number; status: Status; item
 //    useEffect then just calls loadOrders()
 
 
+
 export default function AdminPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<OrderWithItems[]>([]);
   const [message, setMessage] = useState("");
   const [password,setPassword] = useState("")
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -29,6 +35,7 @@ export default function AdminPage() {
       }));
       if(response.status === 401){
         setMessage("Wrong Password")
+        console.log(message)
         setOrders([])
         return
       }
@@ -36,7 +43,7 @@ export default function AdminPage() {
         setIsLoggedIn(false);
         throw new Error("Failed to fetch order");
       }
-      const data: Order[] = await response.json();
+      const data: OrderWithItems[] = await response.json();
       setOrders(data);
       setMessage("")
       setIsLoggedIn(true); 
@@ -88,7 +95,7 @@ const updateStatus = async (id: number, status: Status) => {
 
 
 {!isLoggedIn && (
-  <div className="flex min-h-[70vh] items-center justify-center px-4">
+  <div className="flex min-h-[70vh] flex-col items-center justify-center gap-3 px-4">
     <div className="flex w-full max-w-md flex-col sm:flex-row items-stretch sm:items-center gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
       <input
         type="password"
@@ -105,6 +112,12 @@ const updateStatus = async (id: number, status: Status) => {
         Login
       </button>
     </div>
+
+    {message && (
+      <div className="w-full max-w-md rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        {message}
+      </div>
+    )}
   </div>
 )}
 

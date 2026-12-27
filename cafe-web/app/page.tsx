@@ -4,12 +4,7 @@ import { useEffect, useState } from "react";
 
 // 1. import useState and useEffect from "react"
 
-type  MenuItem ={
-  id:number,
-  qty:number,
-  name:string,
-  price:number
-}
+import type { MenuItem } from "@/db/schema";
 
 type CartItem = MenuItem & { qty: number };
 
