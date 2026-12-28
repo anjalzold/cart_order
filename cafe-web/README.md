@@ -33,4 +33,6 @@ Next.js, TypeScript, Drizzle ORM, Turso, Zod, Vercel
 - A more visual menu for customers
 - Staff login with sessions and cookies
 
-**Demo video:** https://github.com/user-attachments/assets/29a408dc-81e9-4fd0-b89c-30ef28af29bd
+**Demo video:**
+
+https://github.com/user-attachments/assets/29a408dc-81e9-4fd0-b89c-30ef28af29bd
