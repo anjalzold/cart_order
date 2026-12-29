@@ -10,7 +10,7 @@ type CartItem = MenuItem & { qty: number };
 
 type OrderLine = {
   id:number,
-  qty:number
+  qty:number,
 }
 
 type OrderResponse = { id: number; total: number; error?: string };
@@ -24,6 +24,7 @@ export default function Home() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customer, setCustomer] = useState("");
   const [message, setMessage] = useState("");
+  const [tableNumber,setTableNumber] = useState("")
 
   // 3. useEffect that runs once: fetch "/api/menu", check response.ok,
   //    setMenu with the JSON. try/catch -> setMessage on failure
@@ -142,7 +143,7 @@ export default function Home() {
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customer, items }),
+        body: JSON.stringify({ customer,tableNumber:Number(tableNumber), items }),
       });
       const data:OrderResponse = await response.json();
       if (!response.ok) {
@@ -152,6 +153,7 @@ export default function Home() {
       setMessage("Order #" + data.id + " received! Total: " + data.total);
       setCart([]);
       setCustomer("");
+      setTableNumber("")
     } catch (error) {
       console.log(error);
       setMessage("Failed to place order");
@@ -258,6 +260,7 @@ export default function Home() {
                 placeholder="Your name"
                 className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900 placeholder-stone-400 focus:border-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900/15"
               />
+              <input type="number" name="" id="" value={tableNumber} onChange={(e)=>setTableNumber(e.target.value)}/>
 
               <button
                 onClick={placeOrder}

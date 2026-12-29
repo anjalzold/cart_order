@@ -3,11 +3,16 @@
 // 2. if it is missing/empty -> return false   (nobody gets in if it isn't set up)
 // 3. return request.headers.get("x-admin-password") === adminPassword
 
-export function isAdmin(request:Request):boolean{
+import { db } from "@/db";
+import { sessions } from "@/db/schema";
+import { and, eq, gt } from "drizzle-orm";
+import { io } from "next/cache";
+import { cookies } from "next/headers"
 
-const password = process.env.ADMIN_PASSWORD
-if(!password){
-    return false
-}
-return request.headers.get("x-admin-password") === password
+export async function isAdmin():Promise<boolean>{
+    const id = (await cookies()).get("sessions")?.value;
+    if(!id) return false
+    await io()
+const rows = await db.select().from(sessions).where(and(eq(sessions.id,id),gt(sessions.expiresAt,new Date())))
+return rows.length >0
 }

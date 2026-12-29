@@ -8,16 +8,17 @@ import { isAdmin } from "@/lib/auth";
 
 const OrderSchema = z.object({
     customer: z.string().trim().min(1),
+    tableNumber:z.number().int().min(1),
     items: z.array(z.object({
         id:z.number().int(),
-        qty:z.number().int().min(1)
+        qty:z.number().int().min(1),
     })).min(1)
 })
 
 
 
 export async function GET(request:Request){
-    if(!isAdmin(request)){
+    if(!(await isAdmin())){
        return Response.json({error:"Not Authorized"},{status:401})
     }
     try {
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
     if(!result.success){
         return Response.json({error:"Invalid Order"},{status:400})
     }
-    const {customer,items} =  result.data
+    const {customer,items,tableNumber} =  result.data
 
     let rows:MenuItem[]; 
     const ids = items.map(item=>item.id)
@@ -83,7 +84,7 @@ export async function POST(request: Request) {
     let order:Order
     try {
          order = await db.transaction(async (tx)=>{
-            const [created] = await tx.insert(orders).values({customer,total}).returning()
+            const [created] = await tx.insert(orders).values({customer,total,tableNumber}).returning()
 
             await tx.insert(orderItems).values(lines.map(line=>({orderId:created.id,...line})))
             return created

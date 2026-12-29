@@ -15,7 +15,7 @@ const statusSchema = z.object({
 })
 
 export async function PATCH(request:Request,{params}:{params:Promise<{id:string}>}){
-    if(!isAdmin(request)){
+    if(await !isAdmin()){
      return Response.json({error:"Not authorized"},{status:401})
     }
     const {id} = await params

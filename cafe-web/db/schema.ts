@@ -15,7 +15,8 @@ export const orders = sqliteTable("orders",{
     id: integer().primaryKey({autoIncrement:true}),
     customer: text().notNull(),
     total: integer().notNull(),
-    status: text("staus",{enum:["received","ready","completed"]}).notNull().default("received")
+    tableNumber: integer().notNull(),
+    status: text("status",{enum:["received","ready","completed"]}).notNull().default("received")
 })
 
 // orderItems, table name "order_items": id (auto), orderId (integer, not null,
@@ -28,6 +29,12 @@ export const orderItems = sqliteTable("order_items",{
     menuId: integer().notNull().references(()=>menu.id),
     qty: integer().notNull(),
     unitPrice:integer().notNull()
+})
+
+export const sessions = sqliteTable("sessions",{
+  id:text().primaryKey(),
+  expiresAt: integer({mode:"timestamp"}).notNull()
+
 })
 
 export type MenuItem =  typeof menu.$inferSelect
